@@ -2,51 +2,59 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Kelas;
-use App\Models\UserModel;
 use Illuminate\Http\Request;
+use App\Models\UserModel;
+use App\Models\Kelas;
 
 class UserManagementController extends Controller
 {
-public $userModel;
+    public $userModel;
     public $kelasModel;
+
     public function __construct()
     {
         $this->userModel = new UserModel();
         $this->kelasModel = new Kelas();
     }
-    public function index()
+
+    public function index(Request $request)
     {
-        $users = $this->userModel->getUser();
+        $query = UserModel::query()
+            ->join('kelas', 'kelas.id', '=', 'user.kelas_id')
+            ->select('user.*', 'kelas.nama_kelas');
+
+        if ($request->search) {
+            $query->where('nama', 'like', '%' . $request->search . '%');
+        }
+
+        $users = $query->paginate(5);
+
         return view('user-management', compact('users'));
     }
 
-    	 public function create()
+    public function create()
     {
-        $kelasModel = new Kelas();
-        $kelas = $kelasModel->getKelas();
-        $data = [
-            'judul' => 'Tambah User',
-            'kelas' => $kelas
-        ];
-        return view('user-management-create', $data);
-    }
-
-    public function getUser()
-    {
-        return $this->join('kelas', 'kelas.id', '=', 'user.kelas_id')
-            ->select('user.*', 'kelas.nama_kelas as nama_kelas')
-            ->get();
+        $kelas = $this->kelasModel->all();
+        return view('create-user', compact('kelas'));
     }
 
     public function store(Request $request)
     {
-        $this->userModel->create([
-            'nama' => $request->input('nama'),
-            'npm' => $request->input('npm'),
-            'kelas_id' => $request->input('kelas_id')
-        ]);
+        UserModel::create($request->all());
+        return redirect('/user-management')->with('success', 'Data berhasil ditambahkan');
+    }
 
-        return redirect()->route('user-management.index');
+    public function update(Request $request, $id)
+    {
+        $user = UserModel::find($id);
+        $user->update($request->all());
+
+        return redirect('/user-management')->with('success', 'Data berhasil diupdate');
+    }
+
+    public function delete($id)
+    {
+        UserModel::find($id)->delete();
+        return redirect('/user-management')->with('success', 'Data berhasil dihapus');
     }
 }

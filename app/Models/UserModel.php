@@ -3,21 +3,34 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class UserModel extends Model
 {
     protected $table = 'user';
+    protected $keyType = 'string';
+    public $incrementing = false;
 
     protected $fillable = [
+        'id',
         'nama',
         'npm',
         'kelas_id'
     ];
 
-    public function getUser()
+    protected static function boot()
     {
-        return $this->select('user.*', 'kelas.nama_kelas')
-            ->join('kelas', 'kelas.id', '=', 'user.kelas_id')
-            ->get();
+        parent::boot();
+
+        static::creating(function ($model) {
+            if (!$model->id) {
+                $model->id = Str::uuid();
+            }
+        });
+    }
+
+    public function kelas()
+    {
+        return $this->belongsTo(Kelas::class);
     }
 }
