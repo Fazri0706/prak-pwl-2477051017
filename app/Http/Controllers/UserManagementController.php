@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\UserModel;
 use App\Models\Kelas;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Exception;
 
 class UserManagementController extends Controller
 {
@@ -38,23 +41,95 @@ class UserManagementController extends Controller
         return view('create-user', compact('kelas'));
     }
 
+    // ================= STORE =================
     public function store(Request $request)
     {
-        UserModel::create($request->all());
-        return redirect('/user-management')->with('success', 'Data berhasil ditambahkan');
+        try {
+            // VALIDASI
+            $request->validate([
+                'nama' => 'required|string|max:255',
+                'npm' => 'required|string|max:255',
+                'kelas_id' => 'required|exists:kelas,id'
+            ]);
+
+            // SIMPAN DATA
+            $this->userModel->create([
+                'nama' => $request->input('nama'),
+                'npm' => $request->input('npm'),
+                'kelas_id' => $request->input('kelas_id')
+            ]);
+
+            // LOG SUCCESS
+            Log::info('User created successfully');
+
+            return redirect('/user-management')->with('success', 'User berhasil dibuat');
+
+        } catch (Exception $e) {
+
+            // LOG ERROR
+            Log::error('User creation failed: ' . $e->getMessage());
+
+            return redirect('/user-management')->with('error', 'User gagal dibuat');
+        }
     }
 
+    // ================= UPDATE =================
     public function update(Request $request, $id)
     {
-        $user = UserModel::find($id);
-        $user->update($request->all());
+        try {
+            // VALIDASI
+            $request->validate([
+                'nama' => 'required|string|max:255',
+                'npm' => 'required|string|max:255',
+                'kelas_id' => 'required|exists:kelas,id'
+            ]);
 
-        return redirect('/user-management')->with('success', 'Data berhasil diupdate');
+            // TRANSACTION
+            DB::transaction(function () use ($id, $request) {
+                $user = UserModel::findOrFail($id);
+
+                $user->update([
+                    'nama' => $request->input('nama'),
+                    'npm' => $request->input('npm'),
+                    'kelas_id' => $request->input('kelas_id')
+                ]);
+            });
+
+            // LOG SUCCESS
+            Log::info('User updated successfully');
+
+            return redirect('/user-management')->with('success', 'User berhasil diupdate');
+
+        } catch (Exception $e) {
+
+            // LOG ERROR
+            Log::error('User update failed: ' . $e->getMessage());
+
+            return redirect('/user-management')->with('error', 'User gagal diupdate');
+        }
     }
 
-    public function delete($id)
+    // ================= DESTROY =================
+    public function destroy($id)
     {
-        UserModel::find($id)->delete();
-        return redirect('/user-management')->with('success', 'Data berhasil dihapus');
+        try {
+
+            DB::transaction(function () use ($id) {
+                $user = UserModel::findOrFail($id);
+                $user->delete();
+            });
+
+            // LOG SUCCESS
+            Log::info('User deleted successfully');
+
+            return redirect('/user-management')->with('success', 'User berhasil dihapus');
+
+        } catch (Exception $e) {
+
+            // LOG ERROR
+            Log::error('User deletion failed: ' . $e->getMessage());
+
+            return redirect('/user-management')->with('error', 'User gagal dihapus');
+        }
     }
 }

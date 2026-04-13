@@ -2,20 +2,32 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Str;
+use Spatie\Permission\Traits\HasRoles;
 
-class UserModel extends Model
+class UserModel extends Authenticatable
 {
-    protected $table = 'user';
+    use HasFactory, HasRoles;
+
+    protected $table = 'users';
+
     protected $keyType = 'string';
     public $incrementing = false;
 
     protected $fillable = [
         'id',
-        'nama',
+        'name',
+        'email',
+        'password',
         'npm',
         'kelas_id'
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
     ];
 
     protected static function boot()
@@ -24,7 +36,7 @@ class UserModel extends Model
 
         static::creating(function ($model) {
             if (!$model->id) {
-                $model->id = Str::uuid();
+                $model->id = (string) Str::uuid();
             }
         });
     }
